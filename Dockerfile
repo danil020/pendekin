@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 
 # ---------- Base: PHP + ekstensi + composer ----------
 FROM php:8.3-cli-alpine AS php-base
