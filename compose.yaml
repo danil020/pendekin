@@ -3,14 +3,14 @@
     build:
       context: .
       target: runtime
-    image: pendekin:runtime
+    image: nielldd/pendekin-app:latest
     env_file:
       - .env
     environment:
       APP_NAME: Pendekin
       APP_ENV: production
       APP_DEBUG: "false"
-      APP_URL: http://localhost
+      APP_URL: http://localhost:8000
 
       DB_CONNECTION: mysql
       DB_HOST: db
@@ -25,11 +25,11 @@
       REDIS_PASSWORD: ""
       CACHE_STORE: redis
 
-      SESSION_DRIVER: file
-      QUEUE_CONNECTION: sync
+      SESSION_DRIVER: redis
+      QUEUE_CONNECTION: redis
 
     ports:
-      - "80:8000"
+      - "8090:8000"
 
     depends_on:
       db:
