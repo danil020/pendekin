@@ -4,6 +4,7 @@ pipeline {
     environment {
         IMAGE = 'nielldd/pendekin-app'
         TAG = "${env.BUILD_NUMBER}"
+        DOCKER_BUILDKIT = '1'
     }
 
     stages {
