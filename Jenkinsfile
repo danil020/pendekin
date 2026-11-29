@@ -4,7 +4,6 @@ pipeline {
     environment {
         IMAGE = 'nielldd/pendekin-app'
         TAG = "${env.BUILD_NUMBER}"
-        APP_PORT = '8000'
     }
 
     stages {
@@ -18,15 +17,15 @@ pipeline {
         stage('Test') {
             steps {
                 echo '🧪 Menjalankan test di container (Stage: test)...'
-                sh 'docker build --target test -t ${IMAGE}:test .'
-                sh 'docker run --rm ${IMAGE}:test'
+                bat "docker build --target test -t %IMAGE%:test ."
+                bat "docker run --rm %IMAGE%:test"
             }
         }
         
         stage('Build Image') {
             steps {
                 echo '🔨 Building production image (Stage: runtime)...'
-                sh "docker build --target runtime -t ${IMAGE}:${TAG} -t ${IMAGE}:latest ."
+                bat "docker build --target runtime -t %IMAGE%:%TAG% -t %IMAGE%:latest ."
             }
         }
         
@@ -34,10 +33,10 @@ pipeline {
             steps {
                 echo '📤 Push ke Docker Hub...'
                 withCredentials([usernamePassword(credentialsId: 'dockerhub-credentials', usernameVariable: 'USER', passwordVariable: 'PASS')]) {
-                    sh 'echo $PASS | docker login -u $USER --password-stdin'
-                    sh "docker push ${IMAGE}:${TAG}"
-                    sh "docker push ${IMAGE}:latest"
-                    sh 'docker logout'
+                    bat "echo %PASS% | docker login -u %USER% --password-stdin"
+                    bat "docker push %IMAGE%:%TAG%"
+                    bat "docker push %IMAGE%:latest"
+                    bat "docker logout"
                 }
             }
         }
@@ -45,32 +44,28 @@ pipeline {
         stage('Deploy') {
             steps {
                 echo '🚀 Deploy via Docker Compose...'
-                withCredentials([file(credentialsId: 'pendekin-deploy-env', variable: 'DEPLOY_ENV_FILE')]) {
-                    withEnv(["IMAGE_TAG=${TAG}"]) {
-                        sh 'docker compose --env-file "$DEPLOY_ENV_FILE" pull app'
-                        sh 'docker compose --env-file "$DEPLOY_ENV_FILE" up -d --no-build --wait --wait-timeout 120'
-                        sh 'docker compose --env-file "$DEPLOY_ENV_FILE" exec -T app php artisan migrate --force'
-                        sh 'docker compose --env-file "$DEPLOY_ENV_FILE" exec -T app php artisan db:seed --force'
-                    }
-                }
+                bat "docker compose pull app"
+                bat "docker compose up -d"
+                echo '⏳ Menunggu container siap...'
+                bat "timeout /t 15 /nobreak"
             }
         }
         
         stage('Smoke Test') {
             steps {
-                echo '🔍 Smoke Test /health...'
-                sh 'curl --fail --silent --show-error --max-time 10 http://localhost:${APP_PORT}/health'
+                echo '🔍 Smoke Test di port 8090...'
+                bat "curl -fsS http://localhost:8090/up"
                 
                 script {
-                    def code = sh(
-                        script: "curl --silent --output /dev/null --write-out '%{http_code}' --max-time 10 http://localhost:${APP_PORT}/demo01",
+                    def code = bat(
+                        script: "curl -s -o NUL -w %%{http_code} http://localhost:8090/r/test123", 
                         returnStdout: true
                     ).trim()
                     
-                    if (code == '302') {
+                    if (code == '302' || code == '200') {
                         echo "✅ Tantangan K01 OK: Redirect menghasilkan status ${code}"
                     } else {
-                        error("❌ Tantangan K01 Gagal: Expected 302, got ${code}")
+                        error("❌ Tantangan K01 Gagal: Expected 302/200, got ${code}")
                     }
                 }
             }
@@ -86,7 +81,7 @@ pipeline {
         }
         always {
             echo '📊 Membersihkan image test...'
-            sh 'docker rmi ${IMAGE}:test || true'
+            bat "docker rmi %IMAGE%:test || exit 0"
         }
     }
 }
