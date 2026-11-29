@@ -4,6 +4,7 @@ pipeline {
     environment {
         IMAGE = 'nielldd/pendekin-app'
         TAG = "${env.BUILD_NUMBER}"
+        APP_PORT = '8000'
     }
 
     stages {
@@ -44,28 +45,32 @@ pipeline {
         stage('Deploy') {
             steps {
                 echo '🚀 Deploy via Docker Compose...'
-                sh 'docker compose pull app'
-                sh 'docker compose up -d'
-                echo '⏳ Menunggu container siap...'
-                sh 'sleep 15'
+                withCredentials([file(credentialsId: 'pendekin-deploy-env', variable: 'DEPLOY_ENV_FILE')]) {
+                    withEnv(["IMAGE_TAG=${TAG}"]) {
+                        sh 'docker compose --env-file "$DEPLOY_ENV_FILE" pull app'
+                        sh 'docker compose --env-file "$DEPLOY_ENV_FILE" up -d --no-build --wait --wait-timeout 120'
+                        sh 'docker compose --env-file "$DEPLOY_ENV_FILE" exec -T app php artisan migrate --force'
+                        sh 'docker compose --env-file "$DEPLOY_ENV_FILE" exec -T app php artisan db:seed --force'
+                    }
+                }
             }
         }
         
         stage('Smoke Test') {
             steps {
-                echo '🔍 Smoke Test di port 8000...'
-                sh 'curl -fsS http://localhost:8000/up'
+                echo '🔍 Smoke Test /health...'
+                sh 'curl --fail --silent --show-error --max-time 10 http://localhost:${APP_PORT}/health'
                 
                 script {
                     def code = sh(
-                        script: "curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/r/test123", 
+                        script: "curl --silent --output /dev/null --write-out '%{http_code}' --max-time 10 http://localhost:${APP_PORT}/demo01",
                         returnStdout: true
                     ).trim()
                     
-                    if (code == '302' || code == '200') {
+                    if (code == '302') {
                         echo "✅ Tantangan K01 OK: Redirect menghasilkan status ${code}"
                     } else {
-                        error("❌ Tantangan K01 Gagal: Expected 302/200, got ${code}")
+                        error("❌ Tantangan K01 Gagal: Expected 302, got ${code}")
                     }
                 }
             }

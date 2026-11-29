@@ -3,7 +3,7 @@
 # ---------- Base: PHP + ekstensi + composer ----------
 FROM php:8.3-cli-alpine AS php-base
 ADD --chmod=0755 https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions /usr/local/bin/
-RUN install-php-extensions pdo_mysql pdo_sqlite redis pcntl bcmath zip
+RUN install-php-extensions pdo_mysql pdo_sqlite pcntl bcmath zip
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /var/www/html
 
@@ -14,8 +14,8 @@ RUN composer install --no-interaction --no-progress --no-scripts --no-autoloader
 COPY . .
 RUN composer dump-autoload --no-interaction \
  && cp .env.example .env \
- && php artisan key:generate --no-interaction \
- && php artisan test --compact
+ && php artisan key:generate --no-interaction
+CMD ["php", "artisan", "test", "--compact"]
 
 # ---------- Stage: vendor produksi ----------
 FROM php-base AS vendor-prod
@@ -47,5 +47,5 @@ RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/fra
 USER www-data
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=5 \
-  CMD wget -q --spider http://127.0.0.1:8000/up || exit 1
+  CMD wget -q --spider http://127.0.0.1:8000/health || exit 1
 CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
