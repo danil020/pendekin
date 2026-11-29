@@ -53,12 +53,12 @@ pipeline {
         
         stage('Smoke Test') {
             steps {
-                echo '🔍 Smoke Test di port 8090...'
-                sh 'curl -fsS http://localhost:8090/up'
+                echo '🔍 Smoke Test di port 8000...'
+                sh 'curl -fsS http://localhost:8000/up'
                 
                 script {
                     def code = sh(
-                        script: "curl -s -o /dev/null -w '%{http_code}' http://localhost:8090/r/test123", 
+                        script: "curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/r/test123", 
                         returnStdout: true
                     ).trim()
                     
