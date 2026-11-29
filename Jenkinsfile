@@ -5,6 +5,7 @@ pipeline {
         IMAGE = 'nielldd/pendekin-app'
         TAG = "${env.BUILD_NUMBER}"
         DOCKER_BUILDKIT = '1'
+        COMPOSE = '"C:\\ProgramData\\Docker\\bin\\docker-compose.exe"'
     }
 
     stages {
@@ -48,21 +49,23 @@ pipeline {
         stage('Deploy') {
             steps {
                 echo '🚀 Deploy via Docker Compose...'
-                bat "docker compose pull app"
-                bat "docker compose up -d"
-                echo '⏳ Menunggu container siap...'
-                bat "timeout /t 15 /nobreak"
+                    bat "%COMPOSE% pull app"
+                    bat "%COMPOSE% up -d"
+                    echo '⏳ Menunggu container siap...'
+                    bat "ping -n 21 127.0.0.1 > NUL"
             }
         }
-        
+                
         stage('Smoke Test') {
             steps {
                 echo '🔍 Smoke Test di port 8090...'
+                retry(10) {
+                    sleep 5
                 bat "curl -fsS http://localhost:8090/up"
-                
+                }
                 script {
                     def code = bat(
-                        script: "curl -s -o NUL -w %%{http_code} http://localhost:8090/r/test123", 
+                        script: "@curl -s -o NUL -w %%{http_code} http://localhost:8090/r/test123", 
                         returnStdout: true
                     ).trim()
                     
