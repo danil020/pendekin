@@ -37,7 +37,7 @@ pipeline {
             steps {
                 echo '📤 Push ke Docker Hub...'
                 withCredentials([usernamePassword(credentialsId: 'dockerhub-credentials', usernameVariable: 'USER', passwordVariable: 'PASS')]) {
-                    bat "echo %PASS% | docker login -u %USER% --password-stdin"
+                    bat "echo %PASS| docker login -u %USER% --password-stdin"
                     bat "docker push %IMAGE%:%TAG%"
                     bat "docker push %IMAGE%:latest"
                     bat "docker logout"
