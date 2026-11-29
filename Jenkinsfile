@@ -45,17 +45,11 @@ pipeline {
                 }
             }
         }
-        
         stage('Deploy') {
             steps {
                 echo '🚀 Deploy via Docker Compose...'
-                withCredentials([
-                    string(credentialsId: 'db-password', variable: 'DB_PASSWORD'),
-                    string(credentialsId: 'db-root-password', variable: 'DB_ROOT_PASSWORD')
-                ]) {
-                    bat "%COMPOSE% pull app"
-                    bat "%COMPOSE% up -d"
-                }
+                bat "%COMPOSE% pull app"
+                bat "%COMPOSE% up -d"
                 echo '⏳ Menunggu container siap...'
                 bat "ping -n 21 127.0.0.1 > NUL"
             }
