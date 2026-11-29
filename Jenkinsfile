@@ -18,6 +18,9 @@ pipeline {
         stage('Test') {
             steps {
                 echo '🧪 Menjalankan test di container (Stage: test)...'
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-credentials', usernameVariable: 'USER', passwordVariable: 'PASS')]) {
+                    bat "echo %PASS% | docker login -u %USER% --password-stdin"
+                }
                 bat "docker build --target test -t %IMAGE%:test ."
                 bat "docker run --rm %IMAGE%:test"
             }
