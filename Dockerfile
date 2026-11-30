@@ -48,4 +48,5 @@ USER www-data
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=5 \
   CMD wget -q --spider http://127.0.0.1:8000/health || exit 1
+ENTRYPOINT ["sh", "/var/www/html/docker/entrypoint.sh"]
 CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
