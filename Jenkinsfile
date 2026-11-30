@@ -6,6 +6,7 @@ pipeline {
         TAG = "${env.BUILD_NUMBER}"
         DOCKER_BUILDKIT = '1'
         COMPOSE = '"C:\\ProgramData\\Docker\\bin\\docker-compose.exe"'
+        PATH = "${env.PATH};C:\\Windows\\System32;C:\\Windows"
     }
 
     stages {
@@ -53,9 +54,6 @@ pipeline {
                     withEnv(["DEPLOY_ENV_FILE=${ENV_FILE}", "IMAGE_TAG=${env.BUILD_NUMBER}"]) {
                         bat '%COMPOSE% --env-file "%ENV_FILE%" pull app'
                         bat '%COMPOSE% --env-file "%ENV_FILE%" up -d'
-                    }
-                    echo '⏳ Menunggu container siap...'
-                    bat 'ping -n 21 127.0.0.1 > NUL'
                 }
             }
         }
@@ -63,7 +61,7 @@ pipeline {
         stage('Smoke Test') {
             steps {
                 echo '🔍 Smoke Test di port 8000...'
-                retry(10) {
+                retry(20) {
                     sleep 5
                     bat 'curl -fsS http://localhost:8000/health'
                 }
@@ -73,10 +71,10 @@ pipeline {
                         returnStdout: true
                     ).trim()
 
-                    if (code == '302' || code == '200') {
-                        echo "✅ Tantangan K01 OK: Redirect menghasilkan status ${code}"
+                    if (code == '302') {
+                        echo "✅ Tantangan K01 OK: Redirect menghasilkan status 302"
                     } else {
-                        error("❌ Tantangan K01 Gagal: Expected 302/200, got ${code}")
+                        error("❌ Tantangan K01 Gagal: Expected 302, got ${code}")
                     }
                 }
             }
