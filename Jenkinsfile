@@ -1,6 +1,6 @@
 pipeline {
     agent any
-    
+
     environment {
         IMAGE = 'nielldd/pendekin-app'
         TAG = "${env.BUILD_NUMBER}"
@@ -15,59 +15,63 @@ pipeline {
                 echo '✅ Kode berhasil di-checkout'
             }
         }
-        
+
         stage('Test') {
             steps {
                 echo '🧪 Menjalankan test di container (Stage: test)...'
                 withCredentials([usernamePassword(credentialsId: 'dockerhub-credentials', usernameVariable: 'USER', passwordVariable: 'PASS')]) {
-                    bat "echo %PASS%| docker login -u %USER% --password-stdin"
+                    bat 'echo %PASS%| docker login -u %USER% --password-stdin'
                 }
-                bat "docker build --target test -t %IMAGE%:test ."
-                bat "docker run --rm %IMAGE%:test"
+                bat 'docker build --target test -t %IMAGE%:test .'
+                bat 'docker run --rm %IMAGE%:test'
             }
         }
-        
+
         stage('Build Image') {
             steps {
                 echo '🔨 Building production image (Stage: runtime)...'
-                bat "docker build --target runtime -t %IMAGE%:%TAG% -t %IMAGE%:latest ."
+                bat 'docker build --target runtime -t %IMAGE%:%TAG% -t %IMAGE%:latest .'
             }
         }
-        
+
         stage('Push Image') {
             steps {
                 echo '📤 Push ke Docker Hub...'
                 withCredentials([usernamePassword(credentialsId: 'dockerhub-credentials', usernameVariable: 'USER', passwordVariable: 'PASS')]) {
-                    bat "echo %PASS%| docker login -u %USER% --password-stdin"
-                    bat "docker push %IMAGE%:%TAG%"
-                    bat "docker push %IMAGE%:latest"
-                    bat "docker logout"
+                    bat 'echo %PASS%| docker login -u %USER% --password-stdin'
+                    bat 'docker push %IMAGE%:%TAG%'
+                    bat 'docker push %IMAGE%:latest'
+                    bat 'docker logout'
                 }
             }
         }
+
         stage('Deploy') {
             steps {
-                echo '🚀 Deploy via Docker Compose...'
-                bat "%COMPOSE% pull app"
-                bat "%COMPOSE% up -d"
-                echo '⏳ Menunggu container siap...'
-                bat "ping -n 21 127.0.0.1 > NUL"
+                withCredentials([file(credentialsId: 'pendekin-env', variable: 'ENV_FILE')]) {
+                    echo '🚀 Deploy via Docker Compose...'
+
+                    bat '%COMPOSE% --env-file "%ENV_FILE%" pull app'
+                    bat '%COMPOSE% --env-file "%ENV_FILE%" up -d'
+                    echo '⏳ Menunggu container siap...'
+                    bat 'ping -n 21 127.0.0.1 > NUL'
+                }
             }
         }
-                
+
         stage('Smoke Test') {
             steps {
-                echo '🔍 Smoke Test di port 8090...'
+                echo '🔍 Smoke Test di port 8000...'
                 retry(10) {
                     sleep 5
-                bat "curl -fsS http://localhost:8090/up"
+                    bat 'curl -fsS http://localhost:8000/health'
                 }
                 script {
                     def code = bat(
-                        script: "@curl -s -o NUL -w %%{http_code} http://localhost:8090/r/test123", 
+                        script: '@curl -s -o NUL -w %%{http_code} http://localhost:8000/r/test123',
                         returnStdout: true
                     ).trim()
-                    
+
                     if (code == '302' || code == '200') {
                         echo "✅ Tantangan K01 OK: Redirect menghasilkan status ${code}"
                     } else {
@@ -77,7 +81,7 @@ pipeline {
             }
         }
     }
-    
+
     post {
         success {
             echo '🎉 Pipeline SUKSES: Pendekin ter-deploy dengan aman!'
@@ -87,7 +91,7 @@ pipeline {
         }
         always {
             echo '📊 Membersihkan image test...'
-            bat "docker rmi %IMAGE%:test || exit 0"
+            bat 'docker rmi %IMAGE%:test || exit 0'
         }
     }
 }
