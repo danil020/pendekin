@@ -68,7 +68,7 @@ pipeline {
                 }
                 script {
                     def code = bat(
-                        script: '@curl -s -o NUL -w %%{http_code} http://localhost:8000/r/test123',
+                        script: '@curl -s -o NUL -w %%{http_code} http://localhost:8000/test123',
                         returnStdout: true
                     ).trim()
 
@@ -88,6 +88,9 @@ pipeline {
         }
         failure {
             echo '❌ Pipeline GAGAL: Cek log stage yang berwarna merah.'
+            echo 'Pipeline GAGAL: log container di bawah.'
+            bat 'docker ps -a'
+            bat 'docker logs --tail 80 pendekin-pipeline-app-1 || exit 0'
         }
         always {
             echo '📊 Membersihkan image test...'
