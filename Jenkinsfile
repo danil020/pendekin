@@ -10,13 +10,6 @@ pipeline {
     }
 
     stages {
-        stage('Checkout') {
-            steps {
-                checkout scm
-                echo '✅ Kode berhasil di-checkout'
-            }
-        }
-
         stage('Test') {
             steps {
                 echo '🧪 Menjalankan test di container (Stage: test)...'
@@ -68,7 +61,7 @@ pipeline {
                 }
                 script {
                     def code = bat(
-                        script: '@curl -s -o NUL -w %%{http_code} http://localhost:8000/test123',
+                        script: '@curl -s -o NUL -w %%{http_code} http://localhost:8000/demo01',
                         returnStdout: true
                     ).trim()
 
