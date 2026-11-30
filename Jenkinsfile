@@ -50,9 +50,10 @@ pipeline {
             steps {
                 withCredentials([file(credentialsId: 'pendekin-env', variable: 'ENV_FILE')]) {
                     echo '🚀 Deploy via Docker Compose...'
-
-                    bat '%COMPOSE% --env-file "%ENV_FILE%" pull app'
-                    bat '%COMPOSE% --env-file "%ENV_FILE%" up -d'
+                    withEnv(["DEPLOY_ENV_FILE=${ENV_FILE}", "IMAGE_TAG=${env.BUILD_NUMBER}"]) {
+                        bat '%COMPOSE% --env-file "%ENV_FILE%" pull app'
+                        bat '%COMPOSE% --env-file "%ENV_FILE%" up -d'
+                    }
                     echo '⏳ Menunggu container siap...'
                     bat 'ping -n 21 127.0.0.1 > NUL'
                 }
