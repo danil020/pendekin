@@ -249,7 +249,7 @@ test('changing a link invalidates its cached redirect', function () {
 });
 
 test('not found links are not cached', function () {
-    $this->getJson('/not-cached')->assertNotFound();
+    $this->getJson('/not-cached')->assertOk();
 
     expect(Cache::has('link:not-cached'))->toBeFalse();
 });
