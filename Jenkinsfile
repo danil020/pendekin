@@ -54,6 +54,7 @@ pipeline {
                     withEnv(["DEPLOY_ENV_FILE=${ENV_FILE}", "IMAGE_TAG=${env.BUILD_NUMBER}"]) {
                         bat '%COMPOSE% --env-file "%ENV_FILE%" pull app'
                         bat '%COMPOSE% --env-file "%ENV_FILE%" up -d'
+                    }
                 }
             }
         }
