@@ -59,6 +59,34 @@ test('an alias reserved for a route is rejected', function () {
         ->assertJsonValidationErrors('alias');
 });
 
+test('an alias outside the allowed length is rejected', function (string $alias) {
+    Sanctum::actingAs(User::factory()->create());
+
+    $this->postJson('/api/links', [
+        'original_url' => 'https://example.com/landing',
+        'alias' => $alias,
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('alias');
+})->with([
+    'shorter than three characters' => 'ab',
+    'longer than thirty characters' => str_repeat('a', 31),
+]);
+
+test('invalid or past expiration dates are rejected', function (string $expiresAt) {
+    Sanctum::actingAs(User::factory()->create());
+
+    $this->postJson('/api/links', [
+        'original_url' => 'https://example.com/landing',
+        'expires_at' => $expiresAt,
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('expires_at');
+})->with([
+    'invalid date' => 'not-a-date',
+    'date in the past' => '2000-01-01 00:00:00',
+]);
+
 test('non-http urls are rejected', function (string $url) {
     Sanctum::actingAs(User::factory()->create());
 
