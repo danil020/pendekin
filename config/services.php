@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'app_insights' => [
+        'connection_string' => env('APPLICATIONINSIGHTS_CONNECTION_STRING'),
+        'role' => env('WEBSITE_SITE_NAME', 'pendekin'),
+    ],
+
 ];
